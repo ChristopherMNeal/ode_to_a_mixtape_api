@@ -88,13 +88,23 @@ module Normalizable
         raise "Group by value for #{group_by_column} is required for #{self.class.name}"
       end
 
-      record = if group_by_column && group_by_value
-                 find_by(normalized_column => normalized_value, group_by_column => group_by_value) ||
-                   create!(normalizable_column => value, group_by_column => group_by_value)
-               else
-                 find_by(normalized_column => normalized_value) ||
-                   create!(normalizable_column => value)
-               end
+      find_attrs = if group_by_column && group_by_value
+                     { normalized_column => normalized_value, group_by_column => group_by_value }
+                   else
+                     { normalized_column => normalized_value }
+                   end
+      create_attrs = if group_by_column && group_by_value
+                       { normalizable_column => value, group_by_column => group_by_value }
+                     else
+                       { normalizable_column => value }
+                     end
+
+      record = find_by(find_attrs) || begin
+        # Savepoint so a PG unique violation only rolls back the insert, not the outer transaction
+        transaction(requires_new: true) { create!(create_attrs) }
+      rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
+        find_by!(find_attrs)
+      end
       best_record_name = NameFormatter.format_name([value, record.send(normalizable_column)])
       record.update!(normalizable_column => best_record_name) if record.send(normalizable_column) != best_record_name
 
