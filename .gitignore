@@ -37,5 +37,17 @@
 # Ignore master key for decrypting credentials and more.
 /config/master.key
 
+# Ignore coverage reports.
+/coverage/
+
+# Ignore database dumps.
+*.sql
+
+# Ignore Claude Code session data.
+.claude/
+
+# Ignore temporary output files.
+missing_playlists.txt
+
 # etc
 private_notes.md
