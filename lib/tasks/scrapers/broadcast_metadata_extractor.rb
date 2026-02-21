@@ -71,7 +71,7 @@ class BroadcastMetadataExtractor
       broadcast.playlists.joins(:playlists_songs).where.not(air_date: nil).order(air_date: :desc)
     return if most_recent_broadcast_with_songs.blank?
 
-    first_song_start = most_recent_broadcast_with_songs.last.playlists_songs.minimum(:air_date)
+    first_song_start = most_recent_broadcast_with_songs.first.playlists_songs.minimum(:air_date)
     return if first_song_start.nil?
 
     first_song_time_secs = first_song_start.seconds_since_midnight
@@ -90,7 +90,7 @@ class BroadcastMetadataExtractor
       return
     end
 
-    last_song_start = most_recent_broadcast_with_songs.last.playlists_songs.maximum(:air_date)
+    last_song_start = most_recent_broadcast_with_songs.first.playlists_songs.maximum(:air_date)
     broadcast.update(air_time_end: last_song_start.end_of_hour)
   end
 
