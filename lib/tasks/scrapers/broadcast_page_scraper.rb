@@ -13,12 +13,12 @@ class BroadcastPageScraper
   end
 
   def open_url(url)
-    if throttle_secs.positive?
-      scrape_logger "Throttling request for #{throttle_secs} seconds"
-      sleep(throttle_secs)
-    end
-    Nokogiri::HTML(URI.open(url).set_encoding('utf-8').read.encode('UTF-8')) # rubocop:disable Security/Open
-  rescue OpenURI::HTTPError => e
+    # Use our new HTTP client with rate limiting
+    @http_client ||= HttpClient.new
+    @rate_limiter ||= RateLimiter.new(base_delay: throttle_secs)
+    
+    @http_client.get(url, @rate_limiter)
+  rescue StandardError => e
     scrape_logger("Error opening page #{url}: #{e.message}")
     nil
   end

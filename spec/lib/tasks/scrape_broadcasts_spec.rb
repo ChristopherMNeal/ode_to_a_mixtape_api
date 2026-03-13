@@ -24,6 +24,7 @@ RSpec.describe ScrapeBroadcasts do
   end
   let(:base_url) { 'https://xray.fm' }
   let(:broadcast_name) { 'strange-babes' }
+  let(:parallel_workers) { 0 } # Default to sequential processing
 
   # rubocop:disable RSpec/IndexedLet
   let(:html_content_1) { Rails.root.join('spec/fixtures/xray/strange-babes-broadcast-index-1.html').read }
@@ -80,7 +81,7 @@ RSpec.describe ScrapeBroadcasts do
   end
 
   describe '#call' do
-    let(:call_task) { described_class.new(broadcast, start_date, end_date).call }
+    let(:call_task) { described_class.new(broadcast, start_date, end_date, throttle_secs: 0, parallel_workers: parallel_workers).call }
     let(:start_date) { nil }
     let(:end_date) { nil }
 
@@ -120,16 +121,14 @@ RSpec.describe ScrapeBroadcasts do
             title: 'Ballad of A Mix Tape',
             playlist_url: "#{base_url}/broadcasts/39512",
             original_playlist_id: nil,
-            download_url_1: 'https://cdn.xray.fm/audio/strange-babes/StrangeBabesMV042721.mp3',
-            download_url_2: nil
+            download_urls: ['https://cdn.xray.fm/audio/strange-babes/StrangeBabesMV042721.mp3']
           )
           expect(broadcast.playlists.second.air_date).to eq(playlist_1_air_date.to_s)
           expect(broadcast.playlists.first).to have_attributes(
             title: 'Queens of Noise',
             playlist_url: "#{base_url}/broadcasts/39409",
             original_playlist_id: nil,
-            download_url_1: 'https://cdn.xray.fm/audio/strange-babes/QueensofNoiseJenOLastshow.mp3',
-            download_url_2: nil
+            download_urls: ['https://cdn.xray.fm/audio/strange-babes/QueensofNoiseJenOLastshow.mp3']
           )
           expect(broadcast.playlists.first.air_date).to eq(playlist_2_air_date.to_s)
         end
@@ -231,8 +230,7 @@ RSpec.describe ScrapeBroadcasts do
           title: 'Stiff Competition redux - originally aired May 29, 2018',
           playlist_url: "#{base_url}/broadcasts/39197",
           original_playlist_id: nil,
-          download_url_1: 'https://cdn.xray.fm/audio/strange-babes/Stiff_Competition_redux_2.mp3',
-          download_url_2: nil
+          download_urls: ['https://cdn.xray.fm/audio/strange-babes/Stiff_Competition_redux_2.mp3']
         )
         expect(broadcast.playlists.first.songs.count).to eq(0)
       end
@@ -249,8 +247,10 @@ RSpec.describe ScrapeBroadcasts do
         expect(broadcast.playlists.first).to have_attributes(
           title: "Let's Get Down Together (EVERGREEN)",
           playlist_url: "#{base_url}/broadcasts/37486",
-          download_url_1: 'https://cdn.xray.fm/audio/strange-babes/Let_sGetDownTogetherPartOne.mp3',
-          download_url_2: 'https://cdn.xray.fm/audio/strange-babes/Let_sGetDownTogetherPartTwo.mp3'
+          download_urls: [
+            'https://cdn.xray.fm/audio/strange-babes/Let_sGetDownTogetherPartOne.mp3',
+            'https://cdn.xray.fm/audio/strange-babes/Let_sGetDownTogetherPartTwo.mp3'
+          ]
         )
       end
     end
@@ -358,6 +358,52 @@ RSpec.describe ScrapeBroadcasts do
       expect(WebMock).to have_requested(
         :get, "#{base_url}/programs/#{broadcast_name}/page:#{page_number}?url=broadcasts%2F#{broadcast_name}"
       ).once
+    end
+  end
+  
+  describe 'parallelization' do
+    let(:start_date) { playlist_11_air_date }
+    let(:end_date) { playlist_1_air_date }
+    let(:call_task) { described_class.new(broadcast, start_date, end_date, throttle_secs: 0, parallel_workers: parallel_workers).call }
+    
+    context 'when parallel_workers is set to 0' do
+      let(:parallel_workers) { 0 }
+      
+      it 'processes broadcasts sequentially' do
+        # We shouldn't use the Parallel gem in this case
+        expect(Parallel).not_to receive(:each)
+        call_task
+        # Verify results are still correct
+        expect(broadcast.reload.playlists.count).to be > 0
+      end
+    end
+    
+    context 'when parallel_workers is set to a positive number' do
+      let(:parallel_workers) { 2 }
+      
+      it 'processes broadcasts in parallel' do
+        # Should use the Parallel gem with the specified number of workers
+        expect(Parallel).to receive(:each).with(
+          anything,
+          hash_including(in_threads: parallel_workers)
+        ).and_call_original
+        
+        call_task
+        # Verify results are still correct
+        expect(broadcast.reload.playlists.count).to be > 0
+      end
+      
+      it 'correctly creates playlists' do
+        call_task
+        expect(broadcast.reload.playlists.count).to be > 0
+        
+        # Check that we have some playlists with songs
+        has_songs = broadcast.playlists.any? do |playlist|
+          playlist.songs.count > 0
+        end
+        
+        expect(has_songs).to be true
+      end
     end
   end
 end
