@@ -36,8 +36,12 @@ gem 'bootsnap', require: false
 
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 gem 'active_model_serializers'
+gem 'faraday'
+gem 'faraday-retry'
 gem 'nokogiri'
 gem 'open-uri'
+gem 'parallel'
+gem 'kamal'
 gem 'rack-cors'
 gem 'whenever'
 
