@@ -22,10 +22,6 @@ class Playlist < ApplicationRecord # rubocop:disable Metrics/ClassLength
     "#{broadcast.title}: #{air_date&.strftime('%Y-%m-%d')}: #{title}"
   end
 
-  def external_id
-    playlist_url.split('/').last
-  end
-
   # exclude from playlists API endpoint
   def rebroadcast?
     original_playlist.present?
@@ -66,9 +62,9 @@ class Playlist < ApplicationRecord # rubocop:disable Metrics/ClassLength
     file_path = File.join(target_dir, filename)
     FileUtils.mkdir_p(target_dir)
 
-    download_urls = [download_url_1, download_url_2].compact_blank
-    multiple_downloads = download_urls.size > 1
-    download_urls.each_with_index do |download_url, i|
+    urls = download_urls.compact_blank
+    multiple_downloads = urls.size > 1
+    urls.each_with_index do |download_url, i|
       file_extension = download_url.split('.').last.downcase
       if %w[mp3 m4a].exclude?(file_extension)
         puts "Skipping download #{download_url} with unexpected extension: #{file_extension}" # rubocop:disable Rails/Output

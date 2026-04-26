@@ -81,8 +81,7 @@ RSpec.describe PlaylistParser do
           air_date: broadcast_date,
           station_id: station.id,
           broadcast_id: broadcast.id,
-          download_url_1: download_urls[0],
-          download_url_2: download_urls[1]
+          download_urls: download_urls
         )
       end
 
@@ -106,8 +105,7 @@ RSpec.describe PlaylistParser do
           station_id: station.id,
           broadcast_id: broadcast.id,
           playlist_url: broadcast_show_url,
-          download_url_1: 'old_url_1',
-          download_url_2: nil
+          download_urls: ['old_url_1']
         )
       end
       let!(:existing_import) do
@@ -129,8 +127,7 @@ RSpec.describe PlaylistParser do
           air_date: broadcast_date,
           station_id: station.id,
           broadcast_id: broadcast.id,
-          download_url_1: download_urls[0],
-          download_url_2: download_urls[1]
+          download_urls: download_urls
         )
       end
 
@@ -153,16 +150,10 @@ RSpec.describe PlaylistParser do
           .and_return(many_download_urls)
       end
 
-      it 'logs when more than two download URLs are found' do
-        expect(parser).to receive(:scrape_logger).with(/4 download URLs found/)
-        parser.find_or_create_playlist(broadcast_date, title, broadcast_show_url, broadcast_show_page, tracks_hash)
-      end
-
-      it 'only stores the first two download URLs' do
+      it 'stores all download URLs' do
         playlist = parser.find_or_create_playlist(broadcast_date, title, broadcast_show_url, broadcast_show_page,
                                                   tracks_hash)
-        expect(playlist.download_url_1).to eq(many_download_urls[0])
-        expect(playlist.download_url_2).to eq(many_download_urls[1])
+        expect(playlist.download_urls).to eq(many_download_urls)
       end
     end
   end

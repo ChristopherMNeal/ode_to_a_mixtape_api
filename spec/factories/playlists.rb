@@ -7,8 +7,7 @@ FactoryBot.define do
     playlist_url { "http://xray.fm/broadcasts/#{SecureRandom.uuid}" }
     station
     broadcast
-    download_url_1 { 'https://cdn.xray.fm/audio/strange-babes/StrangeBabesMV042721.mp3' }
-    download_url_2 { nil }
+    download_urls { ['https://cdn.xray.fm/audio/strange-babes/StrangeBabesMV042721.mp3'] }
 
     after(:create) { |playlist| create(:playlist_import, playlist:) }
   end

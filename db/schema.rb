@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2025_06_01_235828) do
+ActiveRecord::Schema[7.1].define(version: 2026_02_21_182453) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_trgm"
   enable_extension "plpgsql"
@@ -119,18 +119,19 @@ ActiveRecord::Schema[7.1].define(version: 2025_06_01_235828) do
     t.bigint "broadcast_id"
     t.string "playlist_url", null: false
     t.integer "original_playlist_id"
-    t.string "download_url_1"
-    t.string "download_url_2"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "theme"
     t.string "holiday"
     t.boolean "fund_drive", default: false, null: false
     t.string "normalized_title"
+    t.integer "external_id"
+    t.string "download_urls", default: [], array: true
     t.index "lower((playlist_url)::text)", name: "index_playlists_on_lower_playlist_url", unique: true
     t.index ["broadcast_id"], name: "index_playlists_on_broadcast_id"
     t.index ["holiday"], name: "index_playlists_on_holiday"
     t.index ["normalized_title"], name: "index_playlists_on_normalized_title"
+    t.index ["station_id", "external_id"], name: "index_playlists_on_station_id_and_external_id", unique: true, where: "(external_id IS NOT NULL)"
     t.index ["station_id"], name: "index_playlists_on_station_id"
     t.index ["theme"], name: "index_playlists_on_theme"
   end
