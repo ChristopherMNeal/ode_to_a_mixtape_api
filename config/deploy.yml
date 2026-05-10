@@ -1,0 +1,43 @@
+service: ode-to-a-mixtape-api
+image: <DOCKERHUB_USERNAME>/ode-to-a-mixtape-api
+
+servers:
+  web:
+    hosts:
+      - <DROPLET_IP>
+
+proxy:
+  ssl: true
+  host: <YOUR_DOMAIN_OR_IP>
+  app_port: 3000
+
+registry:
+  username: <DOCKERHUB_USERNAME>
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+
+env:
+  clear:
+    RAILS_ENV: production
+    RAILS_LOG_LEVEL: info
+    RAILS_MAX_THREADS: 3
+  secret:
+    - RAILS_MASTER_KEY
+    - DATABASE_URL
+
+accessories:
+  db:
+    image: postgres:16
+    host: <DROPLET_IP>
+    port: "127.0.0.1:5432:5432"
+    env:
+      clear:
+        POSTGRES_DB: ode_to_a_mixtape_api_production
+        POSTGRES_USER: ode_to_a_mixtape_api
+      secret:
+        - POSTGRES_PASSWORD
+    directories:
+      - data:/var/lib/postgresql/data
