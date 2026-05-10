@@ -115,7 +115,7 @@ Detail endpoints include the main resource and its associations as separate top-
 {
   "artists": [
     {"id": 1, "name": "Miles Davis"},
-    {"id": 2, "name": "Dave Matthews Band"}
+    {"id": 2, "name": "Charlie Parker"}
   ],
   "songs": [
     {"id": 10, "title": "So What", "artist": {"id": 1, "name": "Miles Davis"}},
@@ -123,7 +123,7 @@ Detail endpoints include the main resource and its associations as separate top-
   ],
   "albums": [
     {"id": 5, "title": "Kind of Blue", "artist": {"id": 1, "name": "Miles Davis"}},
-    {"id": 6, "title": "Crash", "artist": {"id": 2, "name": "Dave Matthews Band"}}
+    {"id": 6, "title": "Klactoveedsedstene", "artist": {"id": 2, "name": "Charlie Parker"}}
   ],
   "broadcasts": [
     {"id": 20, "title": "Miles of Jazz", "station": {"id": 1, "name": "WWOZ"}}
@@ -396,3 +396,32 @@ Ref: playlists.original_playlist_id > playlists.id
 Ref: broadcasts.station_id > stations.id 
 Ref: playlists.broadcast_id > broadcasts.id
 ```
+
+
+## Backup
+  Full database dump                                                                                                                                            
+                                                                      
+  docker exec -t postgres_container pg_dump -U postgres ode_to_a_mixtape_api_development > ode_to_a_mixtape_api_backup_$(date +%Y%m%d).sql
+                                                                                                                                                              
+  This runs pg_dump inside the container and pipes the output to a file on your host machine.                                                                   
+                                                                                                                                                                
+  Compressed backup (recommended for larger databases)                                                                                                          
+                                                                                                                                                                
+  docker exec postgres_container pg_dump -U postgres -Fc ode_to_a_mixtape_api > backup.dump                                                                     
+                                                                                                                                                                
+  -Fc uses PostgreSQL's custom compressed format, which is smaller and supports selective restore.
+
+  Restoring
+
+  From a plain SQL backup:
+  docker exec -i postgres_container psql -U postgres ode_to_a_mixtape_api < backup.sql
+
+  From a compressed backup:
+  docker exec -i postgres_container pg_restore -U postgres -d ode_to_a_mixtape_api < backup.dump
+
+  Key things to know
+
+  - docker exec runs the command inside the container where pg_dump is installed — you likely don't have pg_dump on your host, which is usually the source of
+  the trouble.
+  - > / < redirects the output to/from a file on your host machine, so the backup file lives on your local filesystem.
+  - If you need a clean restore (drop + recreate), add --clean --if-exists to the pg_restore command.
