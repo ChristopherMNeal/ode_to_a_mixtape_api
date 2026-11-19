@@ -24,6 +24,18 @@ This is a project to scrape playlists from radio stations and store them in a da
 The goal is to have a database of playlists that can be queried to find out what songs were played on a given day,
 or to find out what songs were played on a given station.
 
+## Web UI
+A server-rendered search page lives at `/`. It searches playlist titles, show titles, artists and songs, and each
+playlist page has a track list and in-browser players for its mp3 segments. When `HA_URL` and `HA_TOKEN`
+(a Home Assistant long-lived token) are set, playlist pages also get a "Play on" dropdown that sends the audio to a
+speaker through Home Assistant.
+
+```
+HA_URL=http://homeassistant.local HA_TOKEN=... bin/rails s
+```
+
+Hosting plan (home server, cron, local audio, optional public copy): [docs/home_server.md](docs/home_server.md).
+
 ## API Documentation
 ### Base URL
 All API endpoints are relative to: `/api/v1/`
@@ -211,7 +223,8 @@ start docker
 set up the db
 `be rake db:setup` create, load the schema and seed data into the database
 Seeding is important to load the station(s)
-run `bundle exec whenever --update-crontab` to create cronjobs to load the data
+cron jobs: the real schedule is the Mac's crontab (copied into the comments in `config/schedule.rb`). The `whenever`
+gem is not used. On the home server it moves to a Kamal `cron` role, see [docs/home_server.md](docs/home_server.md)
 scrape broadcast titles for stations:
 `be rake scrape:broadcast_titles STATION_ID=1`
 
@@ -222,7 +235,10 @@ scrape broadcast titles for stations:
   [X] Playlists from this date in previous years
   [ ] lots more
 [X] Finish implementing Normalizable (see below)
-[ ] Troubleshoot cronjobs and scheduler gem
+[X] Troubleshoot cronjobs and scheduler gem (dropped whenever, plain crontab)
+[X] Search UI with play-on-speaker via Home Assistant
+[ ] Move to the home server (docs/home_server.md)
+[ ] Local music-only copies of ~200 hand-picked shows (docs/home_server.md, step 2)
 [X] add fuzzy finder concern
 [ ] implement fuzzy finder for artists, songs, albums, playlists, broadcasts, stations, record labels, genres
 [ ] Create export to merge names in bulk
