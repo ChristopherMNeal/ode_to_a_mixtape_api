@@ -27,27 +27,19 @@
 
 set :output, Rails.root.join('log/cron.log')
 
-# every hour scrape broadcasts that were expected to air a new episode in the last hour
-every :day, at: '12:00 am' do
-  rake 'scrape:all_active_broadcasts THROTTLE_SECS=5 BY_AIR_DAY=true'
+# find new XRAY.fm broadcasts (and backfill gaps) by ID, then scrape what was found
+every 4.hours do
+  rake 'scrape:find_missing_xray_broadcasts scrape:missing_xray_broadcasts LIMIT=50 THROTTLE_SECS=2'
 end
 
-# catch any broadcasts that were missed by the hourly job
-every :day, at: '1:00 am' do
+# pick up new shows from the broadcasts index
+every :sunday, at: '3:00 am' do
   rake 'scrape:broadcast_titles STATION_ID=1'
-  rake 'scrape:all_active_broadcasts THROTTLE_SECS=5'
-end
-
-# every :day, at: '4:00 am' do
-every :hour do
-  rake 'scrape:unscraped_broadcasts BROADCAST_COUNT=1 THROTTLE_SECS=5'
 end
 
 # rubocop:disable Metrics/LineLength
-# crontab with logging
-# */5 * * * * echo "cron is active at $(date)" >> /Users/christopherneal/cron_log.txt
-# 0 * * * * /bin/bash -l -c 'cd /Users/christopherneal/Desktop/projects/ode_to_a_mixtape_api && echo "scrape hourly broadcasts cron job started at $(date)" >> /Users/christopherneal/cron_log.txt && bundle exec rake scrape:all_active_broadcasts THROTTLE_SECS=5 BY_AIR_DAY=true --silent && echo "scrape hourly broadcasts cron job completed at $(date)" >> /Users/christopherneal/cron_log.txt'
-# 0 * * * * /bin/bash -l -c 'cd /Users/christopherneal/Desktop/projects/ode_to_a_mixtape_api && echo "scrape 1 unscraped broadcast cron job started at $(date)" >> /Users/christopherneal/cron_log.txt && bundle exec rake scrape:unscraped_broadcasts BROADCAST_COUNT=1 THROTTLE_SECS=5 --silent && echo "scrape 1 unscraped broadcast cron job completed at $(date)" >> /Users/christopherneal/cron_log.txt'
-# 0 1 * * * /bin/bash -l -c 'cd /Users/christopherneal/Desktop/projects/ode_to_a_mixtape_api && echo "scrape broadcast titles cron job started at $(date)" >> /Users/christopherneal/cron_log.txt && bundle exec rake scrape:broadcast_titles STATION_ID=1 --silent && echo "scrape broadcast titles cron job completed at $(date)" >> /Users/christopherneal/cron_log.txt'
-# 0 1 * * * /bin/bash -l -c 'cd /Users/christopherneal/Desktop/projects/ode_to_a_mixtape_api && echo "scrape all active broadcasts cron job started at $(date)" >> /Users/christopherneal/cron_log.txt && bundle exec rake scrape:all_active_broadcasts THROTTLE_SECS=5 --silent && echo "scrape all active broadcasts cron job completed at $(date)" >> /Users/christopherneal/cron_log.txt'
+# crontab with logging (the real crontab also needs this PATH line at the top)
+# PATH=/Users/christopherneal/.asdf/shims:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin
+# 0 */4 * * * /bin/bash -l -c 'cd /Users/christopherneal/dev/ode_to_a_mixtape_api && echo "scrape xray broadcasts by id cron job started at $(date)" >> /Users/christopherneal/cron_log.txt && bundle exec rake scrape:find_missing_xray_broadcasts scrape:missing_xray_broadcasts LIMIT=50 THROTTLE_SECS=2 --silent && echo "scrape xray broadcasts by id cron job completed at $(date)" >> /Users/christopherneal/cron_log.txt'
+# 0 3 * * 0 /bin/bash -l -c 'cd /Users/christopherneal/dev/ode_to_a_mixtape_api && echo "scrape broadcast titles cron job started at $(date)" >> /Users/christopherneal/cron_log.txt && bundle exec rake scrape:broadcast_titles STATION_ID=1 --silent && echo "scrape broadcast titles cron job completed at $(date)" >> /Users/christopherneal/cron_log.txt'
 # rubocop:enable Metrics/LineLength
