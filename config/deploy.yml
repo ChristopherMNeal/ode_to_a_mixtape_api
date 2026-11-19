@@ -14,9 +14,13 @@ servers:
 ssh:
   user: christopherneal
 
-# No ssl and no host, so kamal-proxy answers on port 80 for any name (marquee-moon.local, the IP)
+# Plain http on port 80, and only for these names: any other Host gets a 404, which stops a
+# DNS-rebinding page from reaching the app (see PlaylistsController#refuse_cross_site)
 proxy:
   app_port: 3000
+  hosts:
+    - marquee-moon.local
+    - 192.168.86.53
 
 registry:
   username: christophermneal

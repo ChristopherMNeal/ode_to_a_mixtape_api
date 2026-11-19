@@ -33,10 +33,12 @@ class PlaylistsController < ActionController::Base # rubocop:disable Rails/Appli
 
   private
 
-  # Browsers label every request with Sec-Fetch-Site, so a form on another site's page can't
-  # make a speaker play. Tools like curl send no header and are let through.
+  # Browsers send Origin on every POST, over plain http too, so a form on another site's page
+  # can't make a speaker play. Tools like curl send none and are let through. Pair it with
+  # proxy.hosts in config/deploy.yml: a DNS-rebinding page's Origin would otherwise match.
   def refuse_cross_site
-    head :forbidden unless request.headers['Sec-Fetch-Site'].in?([nil, 'same-origin', 'none'])
+    origin = request.headers['Origin']
+    head :forbidden if origin && origin != request.base_url
   end
 
   def search(query) # rubocop:disable Metrics/AbcSize,Metrics/MethodLength
