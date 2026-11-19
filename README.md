@@ -34,7 +34,8 @@ speaker through Home Assistant.
 HA_URL=http://homeassistant.local HA_TOKEN=... bin/rails s
 ```
 
-Hosting plan (home server, cron, local audio, optional public copy): [docs/home_server.md](docs/home_server.md).
+It runs on the home server at http://marquee-moon.local/ (deploying, cron, backups, local audio, an optional
+public copy): [docs/home_server.md](docs/home_server.md).
 
 ## API Documentation
 ### Base URL
@@ -223,8 +224,8 @@ start docker
 set up the db
 `be rake db:setup` create, load the schema and seed data into the database
 Seeding is important to load the station(s)
-cron jobs: the real schedule is the Mac's crontab (copied into the comments in `config/schedule.rb`). The `whenever`
-gem is not used. On the home server it moves to a Kamal `cron` role, see [docs/home_server.md](docs/home_server.md)
+cron jobs: since Nov 19 the scrapes run on the home server, in a Kamal `cron` role on `config/crontab`, see
+[docs/home_server.md](docs/home_server.md). The `whenever` gem (`config/schedule.rb`) is not used
 scrape broadcast titles for stations:
 `be rake scrape:broadcast_titles STATION_ID=1`
 
@@ -237,7 +238,8 @@ scrape broadcast titles for stations:
 [X] Finish implementing Normalizable (see below)
 [X] Troubleshoot cronjobs and scheduler gem (dropped whenever, plain crontab)
 [X] Search UI with play-on-speaker via Home Assistant
-[ ] Move to the home server (docs/home_server.md)
+[X] Move to the home server (docs/home_server.md)
+[ ] Scrape broadcasts that have no episode title instead of erroring (docs/home_server.md, "Known scraper bug")
 [ ] Local music-only copies of ~200 hand-picked shows (docs/home_server.md, step 2)
 [X] add fuzzy finder concern
 [ ] implement fuzzy finder for artists, songs, albums, playlists, broadcasts, stations, record labels, genres
