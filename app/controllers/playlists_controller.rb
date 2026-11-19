@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 # Server-rendered search UI. Separate from the JSON API (ActionController::API
-# can't render views). No sessions in api_only mode, so no CSRF tokens; the play
-# action only exists on the home instance (LAN/tailnet), see HomeAssistant.enabled?.
+# can't render views). The play action only works on the home instance (LAN), see
+# HomeAssistant.enabled?. No sessions in api_only mode, so no CSRF tokens:
+# refuse_cross_site guards play instead.
 class PlaylistsController < ActionController::Base # rubocop:disable Rails/ApplicationController -- that one is ActionController::API
   skip_forgery_protection
+  before_action :refuse_cross_site, only: :play
 
   def index
     @query = params[:q].to_s.strip
@@ -30,6 +32,12 @@ class PlaylistsController < ActionController::Base # rubocop:disable Rails/Appli
   end
 
   private
+
+  # Browsers label every request with Sec-Fetch-Site, so a form on another site's page can't
+  # make a speaker play. Tools like curl send no header and are let through.
+  def refuse_cross_site
+    head :forbidden unless request.headers['Sec-Fetch-Site'].in?([nil, 'same-origin', 'none'])
+  end
 
   def search(query) # rubocop:disable Metrics/AbcSize,Metrics/MethodLength
     q = "%#{Playlist.sanitize_sql_like(query)}%"

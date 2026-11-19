@@ -36,4 +36,12 @@ RSpec.describe 'Playlists UI', type: :request do
     expect(HomeAssistant).to have_received(:play).with('media_player.kitchen', 'https://cdn.example/a.mp3')
     expect(response).to redirect_to(playlist_path(playlist, msg: 'Playing'))
   end
+
+  it 'refuses a play sent from another site' do
+    allow(HomeAssistant).to receive_messages(enabled?: true, play: nil)
+    post play_playlist_path(playlist), params: { entity_id: 'media_player.kitchen' },
+                                       headers: { 'Sec-Fetch-Site' => 'cross-site' }
+    expect(response).to have_http_status(:forbidden)
+    expect(HomeAssistant).not_to have_received(:play)
+  end
 end
