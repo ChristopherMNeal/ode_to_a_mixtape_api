@@ -30,8 +30,8 @@ namespace :scrape do
     station = Station.find_by(base_url: 'https://xray.fm')
     abort 'XRAY.fm station not found in database' unless station
 
-    state_file = Rails.root.join('tmp', 'missing_xray_broadcasts_state.json')
-    output_file = Rails.root.join('tmp', 'missing_xray_broadcasts_found.txt')
+    state_file = Rails.root.join('storage', 'missing_xray_broadcasts_state.json')
+    output_file = Rails.root.join('storage', 'missing_xray_broadcasts_found.txt')
 
     # Load or initialize state
     if reset || !File.exist?(state_file)

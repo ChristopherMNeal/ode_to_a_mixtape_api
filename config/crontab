@@ -1,0 +1,4 @@
+# Run by supercronic in the Kamal cron role (config/deploy.yml). Times are UTC.
+# This replaced the Mac crontab's scrape lines; config/schedule.rb (whenever) is unused.
+0 */4 * * * cd /rails && bin/rake scrape:find_missing_xray_broadcasts scrape:missing_xray_broadcasts LIMIT=50 THROTTLE_SECS=2 --silent
+0 9 * * 0   cd /rails && bin/rake scrape:broadcast_titles STATION_ID=1 --silent

@@ -1,37 +1,55 @@
+# Deploys to marquee-moon, the home server (docs/home_server.md). LAN only: plain http on port 80.
 service: ode-to-a-mixtape-api
-image: <DOCKERHUB_USERNAME>/ode-to-a-mixtape-api
+image: christophermneal/ode-to-a-mixtape-api
 
 servers:
   web:
     hosts:
-      - <DROPLET_IP>
+      - 192.168.86.53
+  cron:
+    hosts:
+      - 192.168.86.53
+    cmd: supercronic /rails/config/crontab
 
+ssh:
+  user: christopherneal
+
+# No ssl and no host, so kamal-proxy answers on port 80 for any name (marquee-moon.local, the IP)
 proxy:
-  ssl: true
-  host: <YOUR_DOMAIN_OR_IP>
   app_port: 3000
 
 registry:
-  username: <DOCKERHUB_USERNAME>
+  username: christophermneal
   password:
     - KAMAL_REGISTRY_PASSWORD
 
+# Build on the server, so the Mac's CPU stays out of it
 builder:
   arch: amd64
+  remote: ssh://christopherneal@192.168.86.53
+  local: false
+
+# The scrapers' progress files (storage/), kept across deploys
+volumes:
+  - /srv/mixtape-state:/rails/storage
 
 env:
   clear:
     RAILS_ENV: production
     RAILS_LOG_LEVEL: info
     RAILS_MAX_THREADS: 3
+    WEB_CONCURRENCY: 2 # puma otherwise starts a worker per core (14)
+    FORCE_SSL: "false"
+    HA_URL: http://192.168.86.35 # the Pi, by IP: containers can't resolve .local
   secret:
-    - RAILS_MASTER_KEY
+    - SECRET_KEY_BASE
     - DATABASE_URL
+    - HA_TOKEN
 
 accessories:
   db:
-    image: postgres:16
-    host: <DROPLET_IP>
+    image: postgres:17 # pinned: 18 moved the data directory
+    host: 192.168.86.53
     port: "127.0.0.1:5432:5432"
     env:
       clear:

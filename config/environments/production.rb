@@ -39,12 +39,11 @@ Rails.application.configure do
   # config.action_cable.url = "wss://example.com/cable"
   # config.action_cable.allowed_request_origins = [ "http://example.com", /http:\/\/example.*/ ]
 
-  # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  # Can be used together with config.force_ssl for Strict-Transport-Security and secure cookies.
-  config.assume_ssl = true
-
-  # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  config.force_ssl = true
+  # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies,
+  # assuming an SSL-terminating reverse proxy. FORCE_SSL=false for the LAN deploy, which is plain
+  # http (kamal-proxy without ssl); otherwise every request, /up included, redirects to https.
+  config.force_ssl = ENV.fetch('FORCE_SSL', 'true') == 'true'
+  config.assume_ssl = config.force_ssl
 
   # Log to STDOUT by default
   config.logger = ActiveSupport::Logger.new($stdout)
