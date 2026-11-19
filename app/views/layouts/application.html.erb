@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ode to a Mixtape</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+      body { max-width: 48rem; margin: 0 auto; padding: 1rem; line-height: 1.5; }
+      a { color: inherit; }
+      input, select, button { font: inherit; padding: .4rem; }
+      input[type=search] { width: 100%; box-sizing: border-box; }
+      ul { padding-left: 1.2rem; }
+      .muted { opacity: .65; }
+      .notice { padding: .5rem; border: 1px solid; border-radius: .3rem; }
+    </style>
+  </head>
+  <body>
+    <h1><%= link_to 'Ode to a Mixtape', root_path, style: 'text-decoration:none' %></h1>
+    <% if params[:msg].present? %><p class="notice" role="status"><%= params[:msg] %></p><% end %>
+    <%= yield %>
+  </body>
+</html>

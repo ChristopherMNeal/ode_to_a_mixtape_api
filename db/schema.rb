@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_02_21_182453) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_03_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_trgm"
   enable_extension "plpgsql"
@@ -48,6 +48,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_02_21_182453) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "normalized_name"
+    t.index ["name"], name: "index_artists_on_name_trgm", opclass: :gin_trgm_ops, using: :gin
     t.index ["normalized_name"], name: "index_artists_on_normalized_name", unique: true
   end
 
@@ -70,6 +71,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_02_21_182453) do
     t.index ["normalized_title"], name: "index_broadcasts_on_normalized_title"
     t.index ["station_id"], name: "index_broadcasts_on_station_id"
     t.index ["title"], name: "index_broadcasts_on_title"
+    t.index ["title"], name: "index_broadcasts_on_title_trgm", opclass: :gin_trgm_ops, using: :gin
     t.index ["url"], name: "index_broadcasts_on_url", unique: true
     t.check_constraint "air_day IS NULL OR air_day >= 0 AND air_day <= 6", name: "air_day_valid_range"
   end
@@ -134,6 +136,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_02_21_182453) do
     t.index ["station_id", "external_id"], name: "index_playlists_on_station_id_and_external_id", unique: true, where: "(external_id IS NOT NULL)"
     t.index ["station_id"], name: "index_playlists_on_station_id"
     t.index ["theme"], name: "index_playlists_on_theme"
+    t.index ["title"], name: "index_playlists_on_title_trgm", opclass: :gin_trgm_ops, using: :gin
   end
 
   create_table "playlists_songs", force: :cascade do |t|
@@ -167,6 +170,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_02_21_182453) do
     t.index ["artist_id", "title"], name: "index_songs_on_artist_id_and_title", unique: true
     t.index ["artist_id"], name: "index_songs_on_artist_id"
     t.index ["genre_id"], name: "index_songs_on_genre_id"
+    t.index ["title"], name: "index_songs_on_title_trgm", opclass: :gin_trgm_ops, using: :gin
   end
 
   create_table "stations", force: :cascade do |t|

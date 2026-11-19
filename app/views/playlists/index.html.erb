@@ -1,0 +1,16 @@
+<%= form_with url: root_path, method: :get do %>
+  <label for="q" class="muted">Search by show, playlist, artist, or song</label>
+  <input type="search" id="q" name="q" value="<%= @query %>" autofocus>
+<% end %>
+
+<% if @query.present? %>
+  <p class="muted"><%= pluralize(@playlists.size, 'playlist') %><%= ' (showing newest 100)' if @playlists.size == 100 %></p>
+  <ul>
+    <% @playlists.each do |playlist| %>
+      <li>
+        <%= link_to playlist.title, playlist_path(playlist) %>
+        <span class="muted">· <%= playlist.broadcast&.title %> · <%= playlist.air_date&.to_date %></span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
