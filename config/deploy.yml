@@ -10,6 +10,9 @@ servers:
     hosts:
       - 192.168.86.53
     cmd: supercronic /rails/config/crontab
+    # Public DNS: NordVPN on the server blocks DNS to the router, and the scrapers need xray.fm
+    options:
+      dns: 1.1.1.1
 
 ssh:
   user: christopherneal
