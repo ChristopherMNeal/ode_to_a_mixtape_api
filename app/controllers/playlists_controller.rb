@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
 # Server-rendered search UI. Separate from the JSON API (ActionController::API
-# can't render views). The play action only works on the home instance (LAN), see
-# HomeAssistant.enabled?. No sessions in api_only mode, so no CSRF tokens:
-# refuse_cross_site guards play instead.
+# can't render views). The play action only works on the home instance, see
+# HomeAssistant.enabled?, and only for visitors inside the house (home_request?): the public
+# hostname reaches this same app. No sessions in api_only mode, so no CSRF tokens:
+# refuse_cross_site guards play against other sites' pages.
 class PlaylistsController < ActionController::Base # rubocop:disable Rails/ApplicationController -- that one is ActionController::API
   skip_forgery_protection
-  before_action :refuse_cross_site, only: :play
+  before_action :refuse_outside, :refuse_cross_site, only: :play
 
   def index
     @query = params[:q].to_s.strip
@@ -16,7 +17,7 @@ class PlaylistsController < ActionController::Base # rubocop:disable Rails/Appli
   def show
     @playlist = Playlist.includes(:broadcast, :station).find(params[:id])
     @tracks = @playlist.print_songs
-    @speakers = speakers
+    @speakers = home_request? ? speakers : []
   end
 
   def play # rubocop:disable Metrics/AbcSize
@@ -32,6 +33,18 @@ class PlaylistsController < ActionController::Base # rubocop:disable Rails/Appli
   end
 
   private
+
+  # The house's own devices have private addresses; anyone else came in over the internet.
+  # remote_ip reads kamal-proxy's X-Forwarded-For (proxy.forward_headers in config/deploy.yml).
+  # Without that header every request would look like it came from the proxy's private address.
+  def home_request?
+    ip = IPAddr.new(request.remote_ip)
+    ip.private? || ip.loopback?
+  end
+
+  def refuse_outside
+    head :forbidden unless home_request?
+  end
 
   # Browsers send Origin on every POST, over plain http too, so a form on another site's page
   # can't make a speaker play. Tools like curl send none and are let through. Pair it with

@@ -21,9 +21,16 @@ ssh:
 # DNS-rebinding page from reaching the app (see PlaylistsController#refuse_cross_site)
 proxy:
   app_port: 3000
+  # The public name gets a Let's Encrypt cert; the LAN names stay plain http (ssl_redirect off).
+  # forward_headers: the play gate (PlaylistsController#home_request?) needs the real client IP,
+  # and kamal-proxy drops X-Forwarded-For by default once ssl is on.
+  ssl: true
+  ssl_redirect: false
+  forward_headers: true
   hosts:
     - marquee-moon.local
     - 192.168.86.53
+    - mixtape.welcometothepartypal.com
 
 registry:
   username: christophermneal

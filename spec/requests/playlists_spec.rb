@@ -45,4 +45,33 @@ RSpec.describe 'Playlists UI', type: :request do
     expect(response).to have_http_status(:forbidden)
     expect(HomeAssistant).not_to have_received(:play)
   end
+
+  context 'when the visitor is outside the house' do
+    # As in production: the request reaches Rails from kamal-proxy, which appends the real
+    # client to X-Forwarded-For. The first entry is a spoofed LAN address.
+    let(:outside) { { 'REMOTE_ADDR' => '172.18.0.5', 'X-Forwarded-For' => '192.168.86.20, 203.0.113.7' } }
+
+    let(:home) { { 'REMOTE_ADDR' => '172.18.0.5', 'X-Forwarded-For' => '192.168.86.20' } }
+
+    before do
+      allow(HomeAssistant).to receive_messages(enabled?: true, play: nil, speakers: [%w[Kitchen media_player.kitchen]])
+    end
+
+    it 'refuses play' do
+      post play_playlist_path(playlist), params: { entity_id: 'media_player.kitchen' }, headers: outside
+      expect(response).to have_http_status(:forbidden)
+      expect(HomeAssistant).not_to have_received(:play)
+    end
+
+    it 'hides the speakers' do
+      get playlist_path(playlist), headers: outside
+      expect(response.body).not_to include('Play on')
+      expect(HomeAssistant).not_to have_received(:speakers)
+    end
+
+    it 'still lets the house play through the proxy' do
+      post play_playlist_path(playlist), params: { entity_id: 'media_player.kitchen' }, headers: home
+      expect(HomeAssistant).to have_received(:play)
+    end
+  end
 end

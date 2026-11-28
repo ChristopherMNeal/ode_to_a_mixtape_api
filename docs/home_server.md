@@ -34,10 +34,15 @@ on port 80, not 8123.
 
 **Nov 19: deployed.** Open **http://marquee-moon.local/**, or **http://192.168.86.53/** on a phone
 (Android often can't resolve `.local`). Any other name gets a 404, on purpose (see *Security*).
+**Nov 28: also public** at **https://mixtape.welcometothepartypal.com**: search and listen in the
+browser, but no "Play on" (see *Security*). It goes CNAME → `partypal-home.duckdns.org` → the
+house's Google Fiber IP → OnHub port forward → this kamal-proxy. The DNS, port forward and Nord
+routing are shared with Jellyfin and written up in the home-assistant repo's SERVER.md (*Outside
+access*).
 
 | Piece | How |
 |---|---|
-| `web` role | Puma, 2 workers, behind kamal-proxy on port 80, plain http |
+| `web` role | Puma, 2 workers, behind kamal-proxy. Plain http on port 80 for the LAN names, https (Let's Encrypt) for the public one: `ssl: true` with `ssl_redirect: false` |
 | `cron` role | the same image running supercronic on `config/crontab`. Times are **UTC**: scrapes at 00/04/08/12/16/20, broadcast titles on Sundays at 09:00 |
 | `db` accessory | `postgres:17`. Data in `~/ode-to-a-mixtape-api-db/data` on the server, published only on the server's own `127.0.0.1:5432` |
 | Scraper progress | `/srv/mixtape-state` on the server, mounted at `/rails/storage`. The state files moved from `tmp/` to `storage/` so a deploy doesn't reset them |
@@ -64,15 +69,27 @@ a dump from `/srv/backups/mixtape/` and `pg_restore --clean --if-exists --no-own
 
 ### Security
 
-The app has no logins: anyone on the home network can search and play. Two things keep other
-websites out:
+The app has no logins: anyone can search, but **only the house can play** (Nov 28, when it went
+public). Three things guard play:
+
+- **`play` and the speaker list need a private client IP** (`home_request?`). `remote_ip` comes
+  from kamal-proxy's `X-Forwarded-For`, so **`proxy.forward_headers: true` is load-bearing**. With
+  ssl on, kamal-proxy drops that header by default, and then every request would come from the
+  proxy's own 172.18.x address and count as home. A spoofed `X-Forwarded-For: 192.168.…` doesn't
+  help: kamal-proxy appends the real client, and Rails reads from the right. The spec
+  *when the visitor is outside the house* covers both. Before this, play's only guard was the
+  `Origin` check below, which `curl` walks straight past. That was fine on a LAN, not on the internet
 
 - **`play` checks `Origin`.** The app has no sessions, so there's no CSRF token. Browsers send
   `Origin` on every POST, over plain http too, so a form on another site's page gets a 403.
   (`Sec-Fetch-Site` would be simpler, but browsers only send it over https.)
-- **kamal-proxy answers only to `marquee-moon.local` and `192.168.86.53`** (`proxy.hosts`). A
-  DNS-rebinding page reaches the server under its own hostname, so it gets a 404 instead of a
-  same-origin view of the app.
+- **kamal-proxy answers only to `marquee-moon.local`, `192.168.86.53`** and, since Nov 28,
+  `mixtape.welcometothepartypal.com` (`proxy.hosts`). A DNS-rebinding page reaches the server
+  under its own hostname, so it gets a 404 instead of a same-origin view of the app.
+- ⚠️ **The app still holds `HA_TOKEN` while facing the internet.** A Rails bug that leaked env
+  would leak a Home Assistant token. If HA allows it, make the app's token belong to a
+  **non-admin** HA user. Step 4's separate Hetzner copy, with no token at all, remains the
+  stricter option.
 
 ### What it took (Nov 19)
 
@@ -135,6 +152,9 @@ queues poorly. If that matters, install **Music Assistant** (HA add-on) and enqu
 through its `music_assistant.play_media` action instead.
 
 ## Step 4: public read-only copy on Hetzner (optional)
+
+> **Nov 28: the home instance went public instead** (see *Security*): same app, play limited to
+> private IPs. This step is still the stricter route if the HA token shouldn't face the internet.
 
 The party planner's VPS (`157.90.227.25`) already runs kamal-proxy, so this app can sit beside it.
 
