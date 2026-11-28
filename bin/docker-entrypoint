@@ -2,6 +2,9 @@
 
 # If running the rails server then create or migrate existing database
 if [ "${1}" == "./bin/rails" ] && [ "${2}" == "server" ]; then
+  # A container stopped uncleanly (e.g. the 05:00 reboot) keeps Puma's pid file, and restarting it
+  # reuses that filesystem: Rails then exits with "A server is already running", forever.
+  rm -f tmp/pids/server.pid
   ./bin/rails db:prepare
 fi
 
