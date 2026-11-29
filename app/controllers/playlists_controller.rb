@@ -7,6 +7,7 @@
 # refuse_cross_site guards play against other sites' pages.
 class PlaylistsController < ActionController::Base # rubocop:disable Rails/ApplicationController -- that one is ActionController::API
   skip_forgery_protection
+  layout 'application' # only found by name through a controller called ApplicationController
   before_action :refuse_outside, :refuse_cross_site, only: :play
 
   def index

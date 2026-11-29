@@ -30,6 +30,11 @@ RSpec.describe 'Playlists UI', type: :request do
     expect(response.body).to include('Broadcast Hiss - Static Lullaby', 'https://cdn.example/a.mp3')
   end
 
+  it 'shows the play result in the layout' do
+    get playlist_path(playlist, msg: 'Playing')
+    expect(response.body).to include('role="status">Playing<')
+  end
+
   it 'sends the first segment to Home Assistant' do
     allow(HomeAssistant).to receive_messages(enabled?: true, play: nil)
     post play_playlist_path(playlist), params: { entity_id: 'media_player.kitchen' },
