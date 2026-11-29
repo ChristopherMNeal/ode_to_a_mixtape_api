@@ -95,7 +95,8 @@ namespace :scrape do
           next
         end
 
-        show_slug = show_link['href'].to_s.split('/').last
+        # A deleted show's link is a bare "/shows/"
+        show_slug = show_link['href'].to_s[%r{/shows/([^/?#]+)}, 1]
         if show_slug.nil? || show_slug.empty?
           puts "  [SKIP]     #{url} — empty show slug"
           state['skipped'] << broadcast_num
