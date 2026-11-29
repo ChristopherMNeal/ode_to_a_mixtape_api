@@ -26,13 +26,7 @@ or to find out what songs were played on a given station.
 
 ## Web UI
 A server-rendered search page lives at `/`. It searches playlist titles, show titles, artists and songs, and each
-playlist page has a track list and in-browser players for its mp3 segments. When `HA_URL` and `HA_TOKEN`
-(a Home Assistant long-lived token) are set, playlist pages also get a "Play on" dropdown that sends the audio to a
-speaker through Home Assistant.
-
-```
-HA_URL=http://homeassistant.local HA_TOKEN=... bin/rails s
-```
+playlist page has a track list and in-browser players for its mp3 segments.
 
 It runs on the home server at http://marquee-moon.local/ (deploying, cron, backups, local audio, an optional
 public copy): [docs/home_server.md](docs/home_server.md).

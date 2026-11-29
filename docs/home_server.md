@@ -10,14 +10,10 @@ notes (Jellyfin, the voice-journal job, the My Passport backups) are in
 ```
 marquee-moon (home, source of truth)          Hetzner VPS (optional, public)
   web   Rails: /api/v1 + search UI    nightly    web only, read-only copy
-  cron  supercronic -> scrape tasks   pg_dump    no cron, no HA, no local mp3s
+  cron  supercronic -> scrape tasks   pg_dump    no cron, no local mp3s
   db    postgres:17 accessory        -------->
   /srv/mixtape-state   scraper progress
   /srv/backups/mixtape nightly dumps
-     |
-     | REST: media_player.play_media
-     v
-Home Assistant (the Pi, 192.168.86.35) -> Google / Sonos speakers
 ```
 
 ## Done
@@ -25,17 +21,15 @@ Home Assistant (the Pi, 192.168.86.35) -> Google / Sonos speakers
 **Nov 3: search UI** at `/` (`PlaylistsController`, `app/views/playlists/`). It searches playlist
 titles, show titles, artists and songs, newest first, capped at 100 results. Trigram GIN indexes
 (`20261103120000_add_trigram_search_indexes`) take it from about 5 s to under 1 s on the full DB.
-**Play on a speaker**: `POST /playlists/:id/play` with `entity_id` sends the first `download_urls`
-mp3 to Home Assistant (`app/models/home_assistant.rb`). The dropdown only appears when `HA_URL`
-and `HA_TOKEN` are set.
-
-Try locally: `HA_URL=http://homeassistant.local HA_TOKEN=… bin/rails s`. This HA install serves
-on port 80, not 8123.
+~~**Play on a speaker**: `POST /playlists/:id/play` with `entity_id` sends the first `download_urls`
+mp3 to Home Assistant (`app/models/home_assistant.rb`).~~ **Nov 29: removed**, with its `HA_TOKEN`,
+so the internet-facing app holds no house credentials (see *Security*). The page's own audio
+players are unchanged.
 
 **Nov 19: deployed.** Open **http://marquee-moon.local/**, or **http://192.168.86.53/** on a phone
 (Android often can't resolve `.local`). Any other name gets a 404, on purpose (see *Security*).
 **Nov 28: also public** at **https://mixtape.welcometothepartypal.com**: search and listen in the
-browser, but no "Play on" (see *Security*). It goes CNAME → `partypal-home.duckdns.org` → the
+browser. It goes CNAME → `partypal-home.duckdns.org` → the
 house's Google Fiber IP → OnHub port forward → this kamal-proxy. The DNS, port forward and Nord
 routing are shared with Jellyfin and written up in the home-assistant repo's SERVER.md (*Outside
 access*).
@@ -47,7 +41,7 @@ access*).
 | `db` accessory | `postgres:17`. Data in `~/ode-to-a-mixtape-api-db/data` on the server, published only on the server's own `127.0.0.1:5432` |
 | Scraper progress | `/srv/mixtape-state` on the server, mounted at `/rails/storage`. The state files moved from `tmp/` to `storage/` so a deploy doesn't reset them |
 | Backups | server crontab, 02:30: `pg_dump -Fc` to `/srv/backups/mixtape/<date>.dump`, two weeks kept. The Mac copies them to the My Passport when it's plugged in (SERVER.md) |
-| Secrets | `.kamal/secrets` reads `~/.mixtape_secret_key_base`, `~/.mixtape_postgres_password` and `~/.mixtape_ha_token` on the Mac (all `chmod 600`). The HA token is the app's own, *Ode to a Mixtape (marquee-moon)* under HA → Profile → Security, so it can be revoked without touching `~/.ha_token` |
+| Secrets | `.kamal/secrets` reads `~/.mixtape_secret_key_base` and `~/.mixtape_postgres_password` on the Mac (both `chmod 600`). ~~And `~/.mixtape_ha_token`~~: gone Nov 29 with the play feature |
 | Image | `christophermneal/ode-to-a-mixtape-api` on Docker Hub (public, like the repo). **Built on the server** by Kamal's remote builder, so the Mac's CPU stays out of it. The builder stays up as the `buildx_buildkit_kamal-remote-…` container, which holds the build cache |
 
 ### Deploying
@@ -69,27 +63,17 @@ a dump from `/srv/backups/mixtape/` and `pg_restore --clean --if-exists --no-own
 
 ### Security
 
-The app has no logins: anyone can search, but **only the house can play** (Nov 28, when it went
-public). Three things guard play:
+The app has no logins, and since Nov 29 nothing in it changes anything: anyone can search and
+listen.
 
-- **`play` and the speaker list need a private client IP** (`home_request?`). `remote_ip` comes
-  from kamal-proxy's `X-Forwarded-For`, so **`proxy.forward_headers: true` is load-bearing**. With
-  ssl on, kamal-proxy drops that header by default, and then every request would come from the
-  proxy's own 172.18.x address and count as home. A spoofed `X-Forwarded-For: 192.168.…` doesn't
-  help: kamal-proxy appends the real client, and Rails reads from the right. The spec
-  *when the visitor is outside the house* covers both. Before this, play's only guard was the
-  `Origin` check below, which `curl` walks straight past. That was fine on a LAN, not on the internet
-
-- **`play` checks `Origin`.** The app has no sessions, so there's no CSRF token. Browsers send
-  `Origin` on every POST, over plain http too, so a form on another site's page gets a 403.
-  (`Sec-Fetch-Site` would be simpler, but browsers only send it over https.)
+- **Nov 29: the Home Assistant play feature is gone**, and with it everything that guarded it: the
+  private-IP gate (`home_request?`), the `Origin` check, `proxy.forward_headers` (only there for
+  the gate) and `HA_TOKEN`. Play was the one thing a visitor could make the house do, and it meant
+  an internet-facing app held a token for the HA *owner* account (home-assistant-etc SERVER.md,
+  *Nov 28: security review*, finding 5). The Nov 28 gates are in git history (`2f3d31f`)
 - **kamal-proxy answers only to `marquee-moon.local`, `192.168.86.53`** and, since Nov 28,
   `mixtape.welcometothepartypal.com` (`proxy.hosts`). A DNS-rebinding page reaches the server
   under its own hostname, so it gets a 404 instead of a same-origin view of the app.
-- ⚠️ **The app still holds `HA_TOKEN` while facing the internet.** A Rails bug that leaked env
-  would leak a Home Assistant token. If HA allows it, make the app's token belong to a
-  **non-admin** HA user. Step 4's separate Hetzner copy, with no token at all, remains the
-  stricter option.
 
 ### What it took (Nov 19)
 
@@ -130,9 +114,9 @@ For about 200 hand-picked shows, keep an edited copy with the DJ talk removed, s
   needed. Mount it in the `web` role (`volumes: ["/srv/mixtape-audio:/rails/public/audio"]`) and
   Rails' static file server publishes it at `/audio/<id>.mp3`. Production needs
   `RAILS_SERVE_STATIC_FILES=1` or `public_file_server.enabled`.
-- **Playback**: in `PlaylistsController#play`, prefer the local file when it exists. Send HA a URL
-  built from `LOCAL_AUDIO_BASE_URL=http://192.168.86.53`, not `request.base_url`: Google speakers
-  can't resolve `marquee-moon.local`. Then fall back to the CDN URL.
+- **Playback**: ~~in `PlaylistsController#play`, prefer the local file when it exists. Send HA a URL
+  built from `LOCAL_AUDIO_BASE_URL=http://192.168.86.53`~~. *Nov 29: play is gone*, so a local copy
+  would only feed the page's own audio players: list `/audio/<id>.mp3` ahead of the CDN URLs.
 - **Making them**: `lib/tasks/audio.rake`, `audio:prepare PLAYLIST_ID=…`. It downloads every
   segment, concatenates them with ffmpeg, finds talk vs music with **inaSpeechSegmenter**, cuts the
   talk spans, and writes `<id>.mp3`. Run it with `kamal app exec` or as a batch role, and expect
@@ -147,6 +131,8 @@ For about 200 hand-picked shows, keep an edited copy with the DJ talk removed, s
 
 ## Step 3: segment queueing (only if it gets annoying)
 
+> **Nov 29: moot.** This was about Home Assistant play, which is gone.
+
 Most shows have several mp3 segments. `play` only sends the first, because Google Cast through HA
 queues poorly. If that matters, install **Music Assistant** (HA add-on) and enqueue every segment
 through its `music_assistant.play_media` action instead.
@@ -155,6 +141,8 @@ through its `music_assistant.play_media` action instead.
 
 > **Nov 28: the home instance went public instead** (see *Security*): same app, play limited to
 > private IPs. This step is still the stricter route if the HA token shouldn't face the internet.
+> **Nov 29:** there's no HA token any more. What this step would still buy is keeping public
+> visitors off the home server entirely.
 
 The party planner's VPS (`157.90.227.25`) already runs kamal-proxy, so this app can sit beside it.
 
@@ -164,5 +152,5 @@ The party planner's VPS (`157.90.227.25`) already runs kamal-proxy, so this app 
 - The nightly dumps already exist: `scp` the newest from `/srv/backups/mixtape/` and
   `pg_restore --clean` it on the VPS, from a cron line on marquee-moon. About 85 MB, fine for a
   small box. The home side pushes; the VPS never connects into the house.
-- With `HA_URL` unset, the play dropdown hides itself. With no `/audio` volume, only CDN audio is
-  shown.
+- ~~With `HA_URL` unset, the play dropdown hides itself.~~ With no `/audio` volume, only CDN audio
+  is shown.

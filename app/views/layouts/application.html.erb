@@ -56,7 +56,6 @@
       ol { padding-left: 1.5rem; }
       ol ::marker { font-weight: 600; }
       .muted { opacity: .65; }
-      .notice { padding: .75rem 1rem; color: #000; background: var(--yellow); font-weight: 600; }
     </style>
   </head>
   <body>
@@ -74,7 +73,6 @@
         <span>Ode to a<br>Mixtape</span>
       </a>
     </h1>
-    <% if params[:msg].present? %><p class="notice" role="status"><%= params[:msg] %></p><% end %>
     <%= yield %>
   </body>
 </html>

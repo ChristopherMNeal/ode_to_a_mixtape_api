@@ -6,15 +6,6 @@
 
 <% urls = @playlist.download_urls.compact_blank %>
 <% if urls.any? %>
-  <% if @speakers.any? %>
-    <%= form_with url: play_playlist_path(@playlist), method: :post do %>
-      <label for="entity_id">Play on</label>
-      <select id="entity_id" name="entity_id">
-        <%= options_for_select(@speakers) %>
-      </select>
-      <button>Play</button>
-    <% end %>
-  <% end %>
   <% urls.each_with_index do |url, i| %>
     <p><%= "Part #{i + 1}" if urls.size > 1 %> <audio controls preload="none" src="<%= url %>"></audio></p>
   <% end %>

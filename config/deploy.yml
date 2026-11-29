@@ -18,15 +18,12 @@ ssh:
   user: christopherneal
 
 # Plain http on port 80, and only for these names: any other Host gets a 404, which stops a
-# DNS-rebinding page from reaching the app (see PlaylistsController#refuse_cross_site)
+# DNS-rebinding page from reaching the app
 proxy:
   app_port: 3000
   # The public name gets a Let's Encrypt cert; the LAN names stay plain http (ssl_redirect off).
-  # forward_headers: the play gate (PlaylistsController#home_request?) needs the real client IP,
-  # and kamal-proxy drops X-Forwarded-For by default once ssl is on.
   ssl: true
   ssl_redirect: false
-  forward_headers: true
   hosts:
     - marquee-moon.local
     - 192.168.86.53
@@ -58,11 +55,9 @@ env:
     RAILS_MAX_THREADS: 3
     WEB_CONCURRENCY: 2 # puma otherwise starts a worker per core (14)
     FORCE_SSL: "false"
-    HA_URL: http://192.168.86.35 # the Pi, by IP: containers can't resolve .local
   secret:
     - SECRET_KEY_BASE
     - DATABASE_URL
-    - HA_TOKEN
 
 accessories:
   db:

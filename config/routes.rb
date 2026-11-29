@@ -11,7 +11,5 @@ Rails.application.routes.draw do
   get 'up' => 'rails/health#show', as: :rails_health_check
 
   root 'playlists#index'
-  resources :playlists, only: :show do
-    post :play, on: :member
-  end
+  resources :playlists, only: :show
 end
