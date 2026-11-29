@@ -1,22 +1,23 @@
 <%= form_with url: root_path, method: :get do %>
-  <label for="q" class="muted">Search by show, playlist, artist, or song</label>
+  <label for="q">Search by show, playlist, artist, or song</label>
   <input type="search" id="q" name="q" value="<%= @query %>" autofocus>
-  <p class="filters">
+  <div class="filters">
     <label>From <input type="date" name="from" value="<%= @from %>"></label>
     <label>To <input type="date" name="to" value="<%= @to %>"></label>
     <label>Station <%= select_tag :station, options_for_select(@stations, params[:station]), include_blank: 'Any' %></label>
-    <label>Show <%= select_tag :broadcast, options_for_select(@broadcasts, params[:broadcast]), include_blank: 'Any' %></label>
-    <button>Browse</button>
-  </p>
+    <label class="wide">Show <%= select_tag :broadcast, options_for_select(@broadcasts, params[:broadcast]), include_blank: 'Any' %></label>
+    <button>Search</button>
+  </div>
 <% end %>
 
 <% if @playlists %>
   <p class="muted"><%= pluralize(@playlists.size, 'playlist') %><%= ' (showing newest 100, narrow the dates for older)' if @playlists.size == 100 %></p>
-  <ul>
+  <ul class="results">
     <% @playlists.each do |playlist| %>
       <li>
+        <time><%= playlist.air_date&.to_date %></time>
         <%= link_to playlist.title, playlist_path(playlist) %>
-        <span class="muted">· <%= playlist.broadcast&.title %> · <%= playlist.air_date&.to_date %></span>
+        <span class="muted"><%= playlist.broadcast&.title %></span>
       </li>
     <% end %>
   </ul>
