@@ -1,10 +1,17 @@
 <%= form_with url: root_path, method: :get do %>
   <label for="q" class="muted">Search by show, playlist, artist, or song</label>
   <input type="search" id="q" name="q" value="<%= @query %>" autofocus>
+  <p class="filters">
+    <label>From <input type="date" name="from" value="<%= @from %>"></label>
+    <label>To <input type="date" name="to" value="<%= @to %>"></label>
+    <label>Station <%= select_tag :station, options_for_select(@stations, params[:station]), include_blank: 'Any' %></label>
+    <label>Show <%= select_tag :broadcast, options_for_select(@broadcasts, params[:broadcast]), include_blank: 'Any' %></label>
+    <button>Browse</button>
+  </p>
 <% end %>
 
-<% if @query.present? %>
-  <p class="muted"><%= pluralize(@playlists.size, 'playlist') %><%= ' (showing newest 100)' if @playlists.size == 100 %></p>
+<% if @playlists %>
+  <p class="muted"><%= pluralize(@playlists.size, 'playlist') %><%= ' (showing newest 100, narrow the dates for older)' if @playlists.size == 100 %></p>
   <ul>
     <% @playlists.each do |playlist| %>
       <li>
