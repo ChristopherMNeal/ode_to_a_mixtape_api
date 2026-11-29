@@ -31,6 +31,10 @@ proxy:
     - marquee-moon.local
     - 192.168.86.53
     - mixtape.welcometothepartypal.com
+  # kamal-proxy v0.10.3 for its security fixes; Kamal would otherwise boot its v0.9.2 minimum.
+  # Takes effect on `kamal proxy reboot`, not on deploy.
+  run:
+    version: v0.10.3
 
 registry:
   username: christophermneal
