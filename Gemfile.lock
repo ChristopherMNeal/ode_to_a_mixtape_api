@@ -139,7 +139,7 @@ GEM
       reline (>= 0.4.2)
     json (2.10.2)
     jsonapi-renderer (0.2.2)
-    kamal (2.10.1)
+    kamal (2.12.0)
       activesupport (>= 7.0)
       base64 (~> 0.2)
       bcrypt_pbkdf (~> 1.0)
